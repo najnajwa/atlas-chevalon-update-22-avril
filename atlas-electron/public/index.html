@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas — Chevalon</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000;--s1:#0e0e0e;--s2:#161616;--s3:#222;--s4:#333;--s5:#666;--s6:#999;--s7:#ccc;--white:#fff;
+  --blue:#4d9fff;--green:#3ddc84;--orange:#ff9500;--red:#ff3b30;--purple:#bf5fff;
+  --f:'Helvetica Neue',Helvetica,Arial,sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--white);font-family:var(--f);overflow:hidden}
+button{font-family:var(--f);cursor:pointer}
+input,textarea,select{font-family:var(--f)}
+
+/* ── PROJECT SELECTOR ── */
+.proj-screen{position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.proj-screen.hidden{display:none}
+.proj-header{text-align:center;margin-bottom:40px}
+.proj-title{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--s5);margin-bottom:8px}
+.proj-name{font-size:28px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-width:900px;width:90vw;max-height:50vh;overflow-y:auto;padding-right:4px}
+.proj-grid::-webkit-scrollbar{width:2px}
+.proj-grid::-webkit-scrollbar-thumb{background:var(--s3)}
+.proj-card{background:var(--s1);border:1px solid var(--s3);padding:16px;cursor:pointer;transition:border-color .15s;position:relative}
+.proj-card:hover{border-color:var(--white)}
+.proj-card-name{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.proj-card-desc{font-size:10px;color:var(--s5);line-height:1.4}
+.proj-card-date{font-size:8px;color:var(--s4);margin-top:8px;letter-spacing:.08em}
+.proj-card-del{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--s4);font-size:12px;cursor:pointer;opacity:0;transition:opacity .15s}
+.proj-card:hover .proj-card-del{opacity:1}
+.proj-card-del:hover{color:var(--red)}
+.proj-new{border:1px dashed var(--s3);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:16px;cursor:pointer;transition:all .15s;min-height:80px}
+.proj-new:hover{border-color:var(--white);background:var(--s2)}
+.proj-new-icon{font-size:18px;color:var(--s4)}
+.proj-new-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--s5)}
+.proj-create-form{max-width:400px;width:90vw;margin-top:20px;display:none}
+.proj-create-form.open{display:block}
+.proj-inp{width:100%;background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:12px;padding:10px 12px;outline:none;margin-bottom:8px}
+.proj-inp:focus{border-color:var(--white)}
+.proj-inp::placeholder{color:var(--s4)}
+.proj-create-btns{display:flex;gap:6px}
+.btn-proj-create{flex:1;padding:10px;background:var(--white);color:var(--bg);border:none;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.btn-proj-create:hover{opacity:.85}
+.btn-proj-cancel{padding:10px 16px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+
+/* ── APP SHELL ── */
+.app{display:flex;height:100vh}
+.sidebar{width:200px;min-width:200px;background:var(--s1);border-right:1px solid var(--s3);display:flex;flex-direction:column;overflow:hidden}
+.s-brand{padding:14px 14px 10px;border-bottom:1px solid var(--s3);cursor:pointer}
+.s-brand:hover .s-label{color:var(--white)}
+.s-label{font-size:7px;letter-spacing:.2em;text-transform:uppercase;color:var(--s5);margin-bottom:3px;transition:color .15s}
+.s-title{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-stats{display:flex;gap:14px;padding:8px 14px;border-bottom:1px solid var(--s3)}
+.s-stat span:first-child{display:block;font-size:18px;font-weight:700;line-height:1}
+.s-stat span:last-child{display:block;font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--s5);margin-top:1px}
+.nav-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--s3)}
+.nav-tab{flex:1;min-width:50%;padding:7px 2px;background:none;border:none;color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;transition:all .15s;border-bottom:2px solid transparent}
+.nav-tab.active{color:var(--white);border-bottom-color:var(--white)}
+.nav-tab:hover:not(.active){color:var(--s7)}
+.cat-list{flex:1;overflow-y:auto}
+.cat-list::-webkit-scrollbar{width:2px}
+.cat-list::-webkit-scrollbar-thumb{background:var(--s3)}
+.cat-item{display:flex;align-items:center;justify-content:space-between;padding:5px 14px;cursor:pointer;border-left:2px solid transparent;transition:background .1s}
+.cat-item:hover{background:var(--s2)}
+.cat-item.active{border-left-color:var(--white);background:var(--s2)}
+.cat-name{font-size:9px;color:var(--s5);text-transform:uppercase;letter-spacing:.06em}
+.cat-item.active .cat-name{color:var(--white)}
+.cat-n{font-size:8px;font-weight:700;color:var(--s4)}
+.cat-item.active .cat-n{color:var(--white)}
+.s-foot{padding:8px 12px;border-top:1px solid var(--s3);display:flex;flex-direction:column;gap:5px}
+.btn-upload{width:100%;padding:8px;background:var(--white);color:var(--bg);border:none;font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transition:opacity .15s}
+.btn-upload:hover{opacity:.85}
+.btn-sm{width:100%;padding:5px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;text-align:center;text-decoration:none;display:block;transition:all .15s;cursor:pointer}
+.btn-sm:hover{border-color:var(--s5);color:var(--white)}
+.fmt-note{font-size:7px;color:var(--s4);text-align:center;letter-spacing:.06em}
+
+/* ── EXPORT BTN in header ── */
+.proj-export-btn{padding:4px 10px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .15s;white-space:nowrap}
+.proj-export-btn:hover{border-color:var(--white);color:var(--white)}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--s3);background:var(--s1)}
+.topbar-title{font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--s5);min-width:100px;white-space:nowrap}
+.search{flex:1;background:var(--s2);border:1px solid var(--s3);padding:5px 9px;color:var(--white);font-size:11px;outline:none}
+.search:focus{border-color:var(--s5)}
+.search::placeholder{color:var(--s4)}
+.sort-sel{background:var(--s2);border:1px solid var(--s3);color:var(--s5);font-size:8px;letter-spacing:.1em;text-transform:uppercase;padding:5px 7px;outline:none}
+.view-btns{display:flex;gap:1px}
+.view-btn{background:var(--s2);border:1px solid var(--s3);color:var(--s4);font-size:10px;padding:4px 7px;transition:all .12s;line-height:1}
+.view-btn.on{background:var(--white);color:var(--bg);border-color:var(--white)}
+
+/* ── GALLERY ── */
+.grid-wrap{flex:1;overflow-y:auto;padding:2px}
+.grid-wrap::-webkit-scrollbar{width:3px}
+.grid-wrap::-webkit-scrollbar-thumb{background:var(--s3)}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:2px}
+.photo-grid.list{grid-template-columns:1fr}
+.card{position:relative;background:var(--s1);cursor:pointer;overflow:hidden}
+.card:hover .card-ov{opacity:1}
+.card:hover .card-img{transform:scale(1.04)}
+.card-thumb{aspect-ratio:1;overflow:hidden;position:relative}
+.photo-grid.list .card-thumb{aspect-ratio:16/7}
+.card-img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,transparent 55%);opacity:0;transition:opacity .2s;display:flex;flex-direction:column;justify-content:flex-end;padding:7px 9px}
+.card-cats{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:2px}
+.card-cat{font-size:6px;letter-spacing:.1em;text-transform:uppercase;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);padding:1px 4px}
+.card-inv-badge{font-size:6px;color:var(--blue);border:1px solid rgba(77,159,255,.3);padding:1px 4px;background:rgba(77,159,255,.08)}
+.card-det-badge{font-size:6px;color:var(--purple);border:1px solid rgba(191,95,255,.3);padding:1px 4px;background:rgba(191,95,255,.08)}
+.card-meta{padding:5px 7px 6px}
+.card-fname{font-size:8px;color:var(--s5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-row{display:flex;align-items:center;gap:6px;margin-top:3px}
+.card-dots{display:flex;gap:2px}
+.dot{width:4px;height:4px;border-radius:50%;background:var(--s3)}
+.dot.on{background:var(--white)}
+.card-loc-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.card-mtags{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.card-mtag{font-size:6px;padding:1px 4px;background:rgba(77,159,255,.1);color:var(--blue);border:1px solid rgba(77,159,255,.25)}
+.file-badge{position:absolute;top:5px;right:5px;font-size:6px;letter-spacing:.1em;text-transform:uppercase;padding:2px 4px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7)}
+.file-badge.raw{border-color:rgba(255,149,0,.5);color:rgba(255,149,0,.9)}
+.file-badge.video{border-color:rgba(77,159,255,.5);color:rgba(77,159,255,.9)}
+.loc-badge{position:absolute;bottom:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--green);border:1px solid rgba(255,255,255,.4)}
+
+/* ── VIEWS (shared) ── */
+.section-view{flex:1;overflow-y:auto;padding:14px}
+.section-view::-webkit-scrollbar{width:3px}
+.section-view::-webkit-scrollbar-thumb{background:var(--s3)}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.section-subtitle{font-size:8px;color:var(--s5);letter-spacing:.08em;margin-top:2px}
+.gauge-wrap{flex:1;max-width:360px}
+.gauge-label{font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--s5);margin-bottom:3px;display:flex;justify-content:space-between}
+.gauge-track{background:var(--s3);height:2px;overflow:hidden}
+.gauge-fill{height:100%;background:var(--white);transition:width .6s ease}
+.gauge-nums{font-size:8px;color:var(--s6);margin-top:2px}
+
+/* ── INVENTORY ── */
+.inv-family{margin-bottom:10px;border:1px solid var(--s3)}
+.inv-fam-head{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--s2);cursor:pointer;user-select:none}
+.inv-fam-head:hover{background:var(--s3)}
+.inv-fam-label{font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.inv-fam-total{font-size:8px;color:var(--s5)}
+.inv-fam-toggle{font-size:9px;color:var(--s5);transition:transform .2s}
+.inv-fam-body{display:none}
+.inv-fam-body.open{display:block}
+.inv-sub{border-top:1px solid var(--s3);padding:0 10px}
+.inv-sub-head{font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--s5);padding:5px 0 2px}
+.inv-table{width:100%;border-collapse:collapse;margin-bottom:6px}
+.inv-table th{font-size:6px;letter-spacing:.12em;text-transform:uppercase;color:var(--s4);padding:2px 5px;text-align:left;border-bottom:1px solid var(--s3)}
+.inv-table td{font-size:9px;padding:3px 5px;border-bottom:1px solid var(--s3);color:var(--s7)}
+.inv-table tr:last-child td{border-bottom:none}
+.inv-table tr:hover td{background:var(--s2)}
+.cond-badge{display:inline-block;font-size:6px;padding:1px 4px;border-radius:1px;letter-spacing:.08em;text-transform:uppercase}
+.cond-intact{background:rgba(61,220,132,.12);color:var(--green);border:1px solid rgba(61,220,132,.3)}
+.cond-reusable{background:rgba(77,159,255,.12);color:var(--blue);border:1px solid rgba(77,159,255,.3)}
+.cond-degraded{background:rgba(255,149,0,.1);color:var(--orange);border:1px solid rgba(255,149,0,.3)}
+.cond-non-reusable{background:rgba(255,59,48,.1);color:var(--red);border:1px solid rgba(255,59,48,.3)}
+.btn-section-export{padding:5px 12px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.btn-section-export:hover{border-color:var(--white);color:var(--white)}
+.inv-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.btn-inv{padding:5px 12px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;transition:all .15s}
+.btn-inv:hover{border-color:var(--white);color:var(--white)}
+.btn-inv.primary{background:var(--white);color:var(--bg);border-color:var(--white)}
+.tax-editor{background:var(--s1);border:1px solid var(--s3);padding:12px;margin-bottom:12px;display:none}
+.tax-editor.open{display:block}
+.tax-fam-row{display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid var(--s3)}
+.tax-edit-input{background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:2px 6px;outline:none}
+.tax-edit-input:focus{border-color:var(--s5)}
+.btn-tax{padding:2px 7px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.08em;text-transform:uppercase;transition:all .12s}
+.btn-tax:hover{border-color:var(--white);color:var(--white)}
+.btn-tax.del:hover{border-color:var(--red);color:var(--red)}
+.btn-tax.add{border-color:rgba(77,159,255,.4);color:var(--blue)}
+.inv-qty-input{width:48px;background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:1px 4px;text-align:center;outline:none}
+.inv-qty-input:focus{border-color:var(--blue)}
+.btn-inv-del{background:none;border:none;color:var(--s4);font-size:10px;cursor:pointer;padding:0 2px;line-height:1;transition:color .12s}
+.btn-inv-del:hover{color:var(--red)}
+.inv-add-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px solid var(--s3)}
+.inv-add-input{background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:3px 6px;outline:none;min-width:0}
+.inv-add-input:focus{border-color:var(--blue)}
+.inv-add-input::placeholder{color:var(--s4)}
+.btn-inv-add{background:var(--blue);color:var(--white);border:none;padding:3px 9px;font-size:7px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+
+/* ── MAP ── */
+.map-view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.map-toolbar{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--s3);background:var(--s1);flex-wrap:wrap}
+.map-mode-btn{padding:4px 10px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;transition:all .15s}
+.map-mode-btn.active{background:var(--white);color:var(--bg);border-color:var(--white)}
+.map-hint{font-size:7px;color:var(--s5);letter-spacing:.08em;flex:1}
+.map-container{flex:1;overflow:hidden;position:relative;cursor:crosshair}
+.map-container.view-mode{cursor:default}
+.map-img{width:100%;height:100%;object-fit:contain;display:block;user-select:none}
+.map-pins-layer{position:absolute;inset:0;pointer-events:none}
+.map-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:all;cursor:pointer}
+.map-pin-dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--white);background:var(--blue);transition:transform .15s;box-shadow:0 0 6px rgba(0,0,0,.6)}
+.map-pin:hover .map-pin-dot{transform:scale(1.5)}
+.map-pin-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:7px;white-space:nowrap;background:rgba(0,0,0,.8);padding:1px 4px;border:1px solid var(--s3);pointer-events:none;opacity:0;transition:opacity .15s}
+.map-pin:hover .map-pin-label{opacity:1}
+.cluster-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:all;cursor:pointer}
+.cluster-bubble{background:rgba(77,159,255,.15);border:1px solid rgba(77,159,255,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:all .2s}
+.cluster-bubble:hover{background:rgba(77,159,255,.25);transform:scale(1.1)}
+.cluster-count{font-size:10px;font-weight:700;color:var(--blue);line-height:1}
+.cluster-name{font-size:6px;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;text-align:center;max-width:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cluster-edit-input{background:rgba(0,0,0,.8);border:1px solid var(--blue);color:var(--white);font-size:7px;padding:2px 5px;outline:none;width:70px;text-align:center}
+.map-legend{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,.75);border:1px solid var(--s3);padding:6px 10px;font-size:7px;color:var(--s5);letter-spacing:.08em}
+.map-legend div{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.map-legend div:last-child{margin-bottom:0}
+.legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* ── CLASSEMENT ── */
+.class-group{margin-bottom:16px;border:1px solid var(--s3)}
+.class-group-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--s2);cursor:pointer;user-select:none}
+.class-group-head:hover{background:var(--s3)}
+.class-group-label{font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.class-group-meta{display:flex;align-items:center;gap:8px}
+.class-group-count{font-size:8px;color:var(--s5)}
+.class-group-toggle{font-size:9px;color:var(--s5);transition:transform .2s}
+.class-group-body{display:none;padding:8px 10px 10px}
+.class-group-body.open{display:block}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:3px;margin-top:6px}
+.class-card{position:relative;cursor:pointer;overflow:hidden;border:1px solid var(--s3);transition:border-color .15s}
+.class-card:hover{border-color:var(--white)}
+.class-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.class-card-label{padding:3px 5px;font-size:7px;color:var(--s5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--s1)}
+.class-card-remove{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);border:1px solid rgba(255,59,48,.4);color:var(--red);font-size:9px;padding:1px 4px;cursor:pointer;opacity:0;transition:opacity .15s;line-height:1}
+.class-card:hover .class-card-remove{opacity:1}
+
+/* ── DETECTION ── */
+.det-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--s3);background:var(--s1);flex-wrap:wrap}
+.det-input{background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:10px;padding:5px 8px;outline:none}
+.det-input:focus{border-color:var(--blue)}
+.det-input::placeholder{color:var(--s4)}
+.btn-det{padding:5px 14px;background:var(--purple);color:var(--white);border:none;font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.btn-det:hover{opacity:.85}
+.btn-det:disabled{opacity:.4;cursor:wait}
+.btn-det-outline{padding:5px 12px;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.btn-det-outline:hover{border-color:var(--purple);color:var(--purple)}
+.det-table{width:100%;border-collapse:collapse;margin-bottom:0}
+.det-table th{font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--s4);padding:4px 8px;text-align:left;border-bottom:1px solid var(--s3);background:var(--s2)}
+.det-table td{font-size:10px;padding:5px 8px;border-bottom:1px solid var(--s3);color:var(--s7);vertical-align:top}
+.det-table tr:last-child td{border-bottom:none}
+.det-table tr:hover td{background:var(--s2)}
+.det-count-input{width:50px;background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:1px 4px;text-align:center;outline:none}
+.det-count-input:focus{border-color:var(--purple)}
+.det-conf-bar{height:3px;background:var(--s3);width:60px;display:inline-block;vertical-align:middle;margin-left:4px;overflow:hidden;border-radius:1px}
+.det-conf-fill{height:100%;background:var(--purple)}
+.det-photos{display:flex;gap:2px;flex-wrap:wrap}
+.det-photo-thumb{width:28px;height:28px;object-fit:cover;cursor:pointer;border:1px solid var(--s3);transition:border-color .15s}
+.det-photo-thumb:hover{border-color:var(--purple)}
+.det-del-row{background:none;border:none;color:var(--s4);font-size:10px;cursor:pointer;padding:0 2px;transition:color .12s}
+.det-del-row:hover{color:var(--red)}
+.det-add-row{display:flex;gap:5px;align-items:center;padding:8px 14px;border-top:1px solid var(--s3);background:var(--s1)}
+.det-add-inp{background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:4px 7px;outline:none}
+.det-add-inp:focus{border-color:var(--purple)}
+.det-add-inp::placeholder{color:var(--s4)}
+.conf-badge{display:inline-block;font-size:7px;padding:1px 5px;border:1px solid rgba(191,95,255,.4);color:var(--purple);background:rgba(191,95,255,.08)}
+
+/* ── DETAIL PANEL ── */
+.detail-bg{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;z-index:100;backdrop-filter:blur(2px);align-items:center;justify-content:center}
+.detail-bg.open{display:flex}
+.detail{display:flex;background:var(--s1);border:1px solid var(--s3);width:94vw;max-width:1240px;max-height:93vh;overflow:hidden}
+.d-img-side{flex:1.4;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.d-img{max-width:100%;max-height:91vh;object-fit:contain;display:block}
+.d-panels{width:350px;min-width:350px;border-left:1px solid var(--s3);display:flex;flex-direction:column;overflow:hidden}
+.d-tabs{display:flex;border-bottom:1px solid var(--s3)}
+.d-tab{flex:1;padding:6px 2px;background:none;border:none;color:var(--s5);font-size:6px;letter-spacing:.1em;text-transform:uppercase;transition:all .15s;border-bottom:2px solid transparent}
+.d-tab.active{color:var(--white);border-bottom-color:var(--white)}
+.d-tab-content{flex:1;overflow-y:auto;padding:12px}
+.d-tab-content::-webkit-scrollbar{width:2px}
+.d-tab-content::-webkit-scrollbar-thumb{background:var(--s3)}
+.d-tab-pane{display:none}
+.d-tab-pane.active{display:block}
+.d-lbl{font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:var(--s4);margin-bottom:4px;display:block}
+.d-section{margin-bottom:12px}
+.d-cats{display:flex;flex-wrap:wrap;gap:3px}
+.d-cat{font-size:7px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--white);color:var(--white);padding:2px 5px}
+.d-cat.sec{border-color:var(--s3);color:var(--s5)}
+.d-desc{font-size:11px;line-height:1.7;color:var(--s7);font-weight:300}
+.d-tags{display:flex;flex-wrap:wrap;gap:3px}
+.d-tag{font-size:7px;padding:1px 5px;background:var(--s2);color:var(--s5);border:1px solid var(--s3)}
+.d-mtags{display:flex;flex-wrap:wrap;gap:3px}
+.d-mtag{font-size:7px;padding:1px 5px;background:rgba(77,159,255,.08);color:var(--blue);border:1px solid rgba(77,159,255,.25);display:flex;align-items:center;gap:3px}
+.d-mtag-x{cursor:pointer;opacity:.6;font-size:9px;line-height:1}
+.d-mtag-x:hover{opacity:1;color:var(--red)}
+.tag-row{display:flex;gap:4px;margin-top:5px}
+.tag-inp{flex:1;background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:9px;padding:3px 6px;outline:none}
+.tag-inp:focus{border-color:var(--blue)}
+.tag-inp::placeholder{color:var(--s4)}
+.btn-addtag{background:var(--blue);color:var(--white);border:none;padding:3px 9px;font-size:7px;letter-spacing:.1em;text-transform:uppercase}
+.d-notes{width:100%;background:var(--s2);border:1px solid var(--s3);color:var(--white);font-size:10px;padding:6px;resize:vertical;min-height:55px;outline:none;line-height:1.6}
+.d-notes:focus{border-color:var(--s5)}
+.btn-savenotes{align-self:flex-end;background:none;border:1px solid var(--s3);color:var(--s5);font-size:7px;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;margin-top:3px;transition:all .12s}
+.btn-savenotes:hover{border-color:var(--white);color:var(--white)}
+.btn-savenotes.saved{border-color:rgba(61,220,132,.5);color:var(--green)}
+.d-extra{display:flex;gap:10px;flex-wrap:wrap}
+.d-ev{font-size:10px;color:var(--white);font-weight:500}
+.d-interest{display:flex;align-items:center;gap:6px}
+.d-dots{display:flex;gap:3px}
+.d-dot{width:7px;height:7px;border-radius:50%;background:var(--s3);cursor:pointer;border:1px solid var(--s3);transition:background .1s}
+.d-dot.on{background:var(--white);border-color:var(--white)}
+.d-intlbl{font-size:8px;color:var(--s5)}
+.d-fname{font-size:7px;color:var(--s4);word-break:break-all;line-height:1.5}
+.d-actions{display:flex;gap:4px;padding-top:8px;border-top:1px solid var(--s3);margin-top:3px}
+.btn-d{flex:1;background:none;border:1px solid var(--s3);color:var(--s5);font-size:6px;letter-spacing:.1em;text-transform:uppercase;padding:6px;transition:all .12s}
+.btn-d:hover{border-color:var(--white);color:var(--white)}
+.btn-d:disabled{opacity:.3;cursor:wait}
+.btn-d.del:hover{border-color:var(--red);color:var(--red)}
+.inv-item{padding:5px 0;border-bottom:1px solid var(--s3)}
+.inv-item:last-child{border-bottom:none}
+.inv-item-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.inv-item-name{font-size:9px;font-weight:500}
+.inv-item-meta{font-size:7px;color:var(--s5);display:flex;gap:6px;flex-wrap:wrap}
+.map-mini{border:1px solid var(--s3);margin-top:5px;position:relative;overflow:hidden;cursor:crosshair}
+.map-mini img{width:100%;display:block;opacity:.7}
+.map-mini-pin{position:absolute;pointer-events:none}
+.map-mini-hint{font-size:7px;color:var(--s5);margin-top:3px;letter-spacing:.06em}
+.map-mini-clear{font-size:7px;padding:2px 6px;background:none;border:1px solid var(--s3);color:var(--s5);cursor:pointer;margin-top:3px;transition:all .12s;letter-spacing:.08em;text-transform:uppercase}
+.map-mini-clear:hover{border-color:var(--red);color:var(--red)}
+
+/* ── PROGRESS ── */
+.prog-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;z-index:200;align-items:center;justify-content:center}
+.prog-bg.open{display:flex}
+.prog-box{background:var(--s1);border:1px solid var(--s3);padding:30px 40px;text-align:center;min-width:290px}
+.prog-t{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--s5);margin-bottom:16px;display:block}
+.prog-nums{display:flex;align-items:baseline;justify-content:center;gap:3px;margin-bottom:12px}
+.prog-cur{font-size:32px;font-weight:700;line-height:1}
+.prog-sep,.prog-tot{font-size:16px;color:var(--s4)}
+.prog-bar-w{background:var(--s3);height:1px;margin-bottom:10px;overflow:hidden}
+.prog-bar{height:100%;background:var(--white);transition:width .3s}
+.prog-file{font-size:7px;color:var(--s4);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dragging::after{content:'DROP FILES HERE';position:fixed;inset:0;border:1px solid var(--white);background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:.3em;text-transform:uppercase;color:var(--white);z-index:300;pointer-events:none}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px}
+.empty-t{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--s4)}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+
+<!-- ── PROJECT SELECTOR ── -->
+<div class="proj-screen" id="proj-screen">
+  <div class="proj-header">
+    <div class="proj-title">Atlas Photographique</div>
+    <div class="proj-name">Sélectionner un projet</div>
+  </div>
+  <div class="proj-grid" id="proj-grid"></div>
+  <div class="proj-create-form" id="proj-form">
+    <input class="proj-inp" id="proj-name-inp" placeholder="Nom du projet…" maxlength="60">
+    <input class="proj-inp" id="proj-desc-inp" placeholder="Description (optionnel)…" maxlength="200">
+    <div class="proj-create-btns">
+      <button class="btn-proj-create" onclick="createProject()">Créer le projet</button>
+      <button class="btn-proj-cancel" onclick="toggleCreateForm(false)">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div class="app">
+<aside class="sidebar">
+  <div class="s-brand" onclick="backToProjects()" title="Changer de projet">
+    <div class="s-label">← Projets</div>
+    <div class="s-title" id="s-title">—</div>
+  </div>
+  <div class="s-stats">
+    <div class="s-stat"><span id="s-total">0</span><span>Fichiers</span></div>
+    <div class="s-stat"><span id="s-items">0</span><span>Éléments</span></div>
+    <div class="s-stat"><span id="s-dets">0</span><span>Détections</span></div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('gallery')">Galerie</button>
+    <button class="nav-tab" onclick="switchView('inventory')">Inventaire</button>
+    <button class="nav-tab" onclick="switchView('map')">Plan</button>
+    <button class="nav-tab" onclick="switchView('classement')">Classement</button>
+    <button class="nav-tab" onclick="switchView('detection')">Détection</button>
+  </div>
+  <div class="cat-list" id="cat-list"></div>
+  <div class="s-foot">
+    <button class="btn-upload" id="btn-upload">+ Ajouter</button>
+    <button class="btn-sm" onclick="exportProject()">Exporter tout (HTML)</button>
+    <a class="btn-sm" id="btn-json" href="#">Exporter JSON</a>
+    <div class="fmt-note">JPG · PNG · NEF · MOV</div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Tout l'atlas</span>
+    <input class="search" id="search" type="text" placeholder="Rechercher…">
+    <select class="sort-sel" id="sort">
+      <option value="date">Date</option>
+      <option value="interest">Intérêt</option>
+      <option value="category">Catégorie</option>
+    </select>
+    <div class="view-btns">
+      <button class="view-btn on" id="vg">⊞</button>
+      <button class="view-btn" id="vl">☰</button>
+    </div>
+  </div>
+
+  <!-- GALLERY -->
+  <div id="view-gallery" class="grid-wrap">
+    <div class="photo-grid" id="grid"></div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div id="view-inventory" class="section-view" style="display:none">
+    <div class="section-header">
+      <div><div class="section-title">Inventaire Matériel</div></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="gauge-wrap">
+          <div class="gauge-label"><span id="g-pct">0 éléments</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="g-fill" style="width:0%"></div></div>
+          <div class="gauge-nums" id="g-nums"></div>
+        </div>
+        <button class="btn-section-export" onclick="exportSection('inventory')">Export HTML</button>
+      </div>
+    </div>
+    <div class="inv-actions">
+      <button class="btn-inv primary" onclick="toggleTaxEditor()">⚙ Taxonomie</button>
+    </div>
+    <div class="tax-editor" id="tax-editor">
+      <div id="tax-editor-content"></div>
+      <div style="margin-top:8px">
+        <input class="tax-edit-input" id="new-fam-input" placeholder="Nouvelle famille…" style="width:180px">
+        <button class="btn-tax add" onclick="addFamily()" style="margin-left:5px">+ Famille</button>
+      </div>
+    </div>
+    <div id="inv-table-wrap"></div>
+  </div>
+
+  <!-- MAP -->
+  <div id="view-map" class="map-view" style="display:none">
+    <div class="map-toolbar">
+      <button class="map-mode-btn active" id="mode-place" onclick="setMapMode('place')">📍 Placer</button>
+      <button class="map-mode-btn" id="mode-view" onclick="setMapMode('view')">👁 Voir</button>
+      <span class="map-hint" id="map-hint">Ouvre une photo puis localise-la ici</span>
+      <label class="btn-sm" style="width:auto;padding:4px 9px;cursor:pointer">
+        Changer le plan<input type="file" accept="image/*" onchange="uploadMap(this)">
+      </label>
+      <button class="btn-section-export" onclick="exportSection('map')">Export HTML</button>
+    </div>
+    <div class="map-container view-mode" id="map-container">
+      <img class="map-img" id="map-img" src="/assets/site_drone.png" alt="" draggable="false">
+      <div class="map-pins-layer" id="map-pins"></div>
+      <div class="map-legend">
+        <div><span class="legend-dot" style="background:var(--blue)"></span>Photo</div>
+        <div><span class="legend-dot" style="background:rgba(77,159,255,.3);border:1px solid rgba(77,159,255,.5);border-radius:50%"></span>Cluster</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSEMENT -->
+  <div id="view-classement" class="section-view" style="display:none">
+    <div class="section-header">
+      <div><div class="section-title">Classement Typologique</div><div class="section-subtitle">Groupes auto + assignations manuelles</div></div>
+      <button class="btn-section-export" onclick="exportSection('classement')">Export HTML</button>
+    </div>
+    <div id="class-content"></div>
+  </div>
+
+  <!-- DETECTION -->
+  <div id="view-detection" class="section-view" style="display:none;flex-direction:column;padding:0;overflow:hidden">
+    <div class="det-toolbar">
+      <input class="det-input" id="det-model-id" placeholder="Roboflow model ID (ex: coco/11)" style="width:200px">
+      <input class="det-input" id="det-keywords" placeholder="Mots-clés filtre (optionnel, séparés par ,)" style="flex:1;min-width:150px">
+      <button class="btn-det" id="btn-detect-all" onclick="detectAll()">⚡ Analyser tout le projet</button>
+      <button class="btn-det-outline" onclick="exportSection('detection')">Export HTML</button>
+    </div>
+    <div style="flex:1;overflow-y:auto">
+      <div id="det-content" style="padding:14px"></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-bg" id="detail-bg">
+<div class="detail">
+  <div class="d-img-side"><img class="d-img" id="d-img" src="" alt=""></div>
+  <div class="d-panels">
+    <div class="d-tabs">
+      <button class="d-tab active" onclick="switchDetailTab('info')">Info</button>
+      <button class="d-tab" onclick="switchDetailTab('inventory')">Inventaire</button>
+      <button class="d-tab" onclick="switchDetailTab('location')">Plan</button>
+      <button class="d-tab" onclick="switchDetailTab('detection')">Détection</button>
+    </div>
+    <div class="d-tab-content">
+      <div class="d-tab-pane active" id="dtab-info">
+        <div class="d-section"><span class="d-lbl">Catégories IA</span><div class="d-cats" id="d-cats"></div></div>
+        <div class="d-section"><span class="d-lbl">Description</span><div class="d-desc" id="d-desc"></div></div>
+        <div class="d-section"><span class="d-lbl">Tags IA</span><div class="d-tags" id="d-tags"></div></div>
+        <div class="d-section">
+          <span class="d-lbl">Étiquettes manuelles</span>
+          <div class="d-mtags" id="d-mtags"></div>
+          <div class="tag-row">
+            <input class="tag-inp" id="tag-inp" placeholder="Nouvelle étiquette…" maxlength="60">
+            <button class="btn-addtag" onclick="addTag()">+</button>
+          </div>
+        </div>
+        <div class="d-section">
+          <span class="d-lbl">Notes</span>
+          <textarea class="d-notes" id="d-notes" placeholder="Observations, contexte…"></textarea>
+          <button class="btn-savenotes" id="btn-savenotes" onclick="saveNotes()">Enregistrer</button>
+        </div>
+        <div class="d-section d-extra" id="d-extra"></div>
+        <div class="d-section">
+          <span class="d-lbl">Intérêt patrimonial</span>
+          <div class="d-interest"><div class="d-dots" id="d-dots"></div><span class="d-intlbl" id="d-intlbl"></span></div>
+        </div>
+        <div class="d-section"><span class="d-lbl">Fichier</span><div class="d-fname" id="d-fname"></div></div>
+        <div class="d-actions">
+          <button class="btn-d" id="btn-reclassify" onclick="reclassify()">↺ Reclassifier</button>
+          <button class="btn-d del" onclick="deletePhoto()">Supprimer</button>
+          <button class="btn-d" onclick="closeDetail()">Fermer</button>
+        </div>
+      </div>
+      <div class="d-tab-pane" id="dtab-inventory"><div id="d-inv-list"></div></div>
+      <div class="d-tab-pane" id="dtab-location">
+        <span class="d-lbl">Cliquer sur le plan pour localiser</span>
+        <div class="map-mini" id="map-mini" onclick="placeFromDetail(event)">
+          <img src="/assets/site_drone.png" id="map-mini-img" draggable="false" alt="">
+          <div id="map-mini-pin"></div>
+        </div>
+        <div class="map-mini-hint" id="map-mini-hint">Aucune localisation</div>
+        <button class="map-mini-clear" onclick="clearLocation()">✕ Supprimer</button>
+      </div>
+      <div class="d-tab-pane" id="dtab-detection">
+        <div style="margin-bottom:10px">
+          <span class="d-lbl">Modèle Roboflow</span>
+          <input class="det-input" id="d-model-id" placeholder="model/version" style="width:100%;margin-bottom:5px">
+          <span class="d-lbl" style="margin-top:4px">Mots-clés (optionnel)</span>
+          <input class="det-input" id="d-keywords" placeholder="ex: brick, column, beam" style="width:100%;margin-bottom:6px">
+          <button class="btn-det" style="width:100%;padding:7px" id="btn-detect-one" onclick="detectOne()">⚡ Analyser cette photo</button>
+        </div>
+        <div id="d-det-results"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- PROGRESS -->
+<div class="prog-bg" id="prog-bg">
+  <div class="prog-box">
+    <span class="prog-t" id="prog-label">Analyse IA en cours</span>
+    <div class="prog-nums"><span class="prog-cur" id="pc">0</span><span class="prog-sep">/</span><span class="prog-tot" id="pt">0</span></div>
+    <div class="prog-bar-w"><div class="prog-bar" id="pb" style="width:0%"></div></div>
+    <div class="prog-file" id="pf">—</div>
+  </div>
+</div>
+<input type="file" id="file-input" multiple accept=".jpg,.jpeg,.png,.webp,.nef,.cr2,.arw,.dng,.mov,.mp4">
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────────
+const CATS_STD = {escaliers:'Escaliers',portes:'Portes',debris:'Débris',graffitis:'Graffitis',metal:'Métal',machines:'Machines',rouille:'Rouille',fenetres:'Fenêtres',beton:'Béton',vegetation:'Végétation',sol:'Sols',lumiere:'Lumière',plafond:'Plafonds',tubes:'Tuyaux',autre:'Autre'};
+const INT_LABELS = ['','Banal','Ordinaire','Intéressant','Remarquable','Exceptionnel'];
+const COND_CLASS = {intact:'cond-intact',reusable:'cond-reusable',degraded:'cond-degraded','non-reusable':'cond-non-reusable'};
+const CLASS_TYPES = [
+  {id:'brique',label:'Briques',keywords:['brick','hollow concrete block','solid brick','rubble stone','dressed stone','masonry']},
+  {id:'metal_piece',label:'Pièces Métalliques',keywords:['steel beam','steel column','steel truss','steel purlin','cast iron','metal deck','corrugated metal','steel tie rod','steel lattice']},
+  {id:'machine',label:'Machines & Équipements',keywords:['rotary kiln','cement mill','ball mill','crusher','hammer mill','bucket elevator','belt conveyor','screw conveyor','vibrating screen','cyclone','precipitator','preheater','pump','compressor']},
+  {id:'tuyaux',label:'Tuyaux & Câblages',keywords:['pipe','duct','cable','electrical panel','transformer','valve']},
+  {id:'mur',label:'Murs & Parois',keywords:['wall','plaster','cladding','partition','painted concrete wall','brick wall','concrete block wall','stone wall']},
+  {id:'poutre',label:'Poutres & Charpentes',keywords:['beam','truss','purlin','lattice girder','roof structure','timber roof']},
+  {id:'colonne',label:'Colonnes & Poteaux',keywords:['column','concrete column','cast iron column','steel column']},
+  {id:'silo',label:'Silos & Stockage',keywords:['silo','tank','hopper','bin','bunker']},
+  {id:'escalier',label:'Escaliers & Circulations',keywords:['stair','ramp','catwalk','ladder','corridor']},
+  {id:'sol',label:'Sols & Revêtements',keywords:['floor','tile','concrete floor','brick floor']},
+  {id:'vegetation',label:'Végétation',keywords:['tree','shrub','ivy','moss','lichen','grass','fern','plant','vegetation']},
+  {id:'degradation',label:'Dégradations & Textures',keywords:['crack','spalling','rust','corrosion','graffiti','tag','fissure','efflorescence','carbonation']},
+];
+
+let photos=[], currentCat='all', viewMode='grid', currentDetail=null;
+let currentView='gallery', mapMode='place', taxonomy=[], classementOverrides={};
+let totalInvItems=0, currentProject=null;
+
+// ── PROJECTS ───────────────────────────────────────────────────────────────────
+async function loadProjectList() {
+  const projects = await fetch('/api/projects').then(r=>r.json());
+  const grid = document.getElementById('proj-grid');
+  grid.innerHTML = '';
+  projects.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'proj-card';
+    card.innerHTML = `
+      <div class="proj-card-name">${p.name}</div>
+      <div class="proj-card-desc">${p.description||'Aucune description'}</div>
+      <div class="proj-card-date">${new Date(p.created_at).toLocaleDateString('fr-FR')}</div>
+      <button class="proj-card-del" onclick="deleteProject(event,'${p.id}')">✕</button>`;
+    card.onclick = () => openProject(p);
+    grid.appendChild(card);
+  });
+  const newCard = document.createElement('div');
+  newCard.className = 'proj-new';
+  newCard.innerHTML = `<div class="proj-new-icon">+</div><div class="proj-new-label">Nouveau projet</div>`;
+  newCard.onclick = () => toggleCreateForm(true);
+  grid.appendChild(newCard);
+}
+
+function toggleCreateForm(show) {
+  document.getElementById('proj-form').classList.toggle('open', show);
+  if (show) document.getElementById('proj-name-inp').focus();
+}
+
+async function createProject() {
+  const name = document.getElementById('proj-name-inp').value.trim();
+  if (!name) return;
+  const desc = document.getElementById('proj-desc-inp').value.trim();
+  const p = await fetch('/api/projects', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,description:desc})
+  }).then(r=>r.json());
+  document.getElementById('proj-name-inp').value='';
+  document.getElementById('proj-desc-inp').value='';
+  toggleCreateForm(false);
+  openProject(p);
+}
+
+async function deleteProject(e, id) {
+  e.stopPropagation();
+  if (!confirm('Supprimer ce projet et toutes ses photos ?')) return;
+  await fetch(`/api/projects/${id}`, {method:'DELETE'});
+  loadProjectList();
+}
+
+function openProject(p) {
+  currentProject = p;
+  document.getElementById('proj-screen').classList.add('hidden');
+  document.getElementById('s-title').textContent = p.name;
+  document.getElementById('btn-json').href = `/api/${p.id}/export`;
+  init();
+}
+
+function backToProjects() {
+  currentProject = null;
+  photos = []; taxonomy = [];
+  document.getElementById('proj-screen').classList.remove('hidden');
+  loadProjectList();
+}
+
+async function exportProject() {
+  if (!currentProject) return;
+  const data = await fetch(`/api/${currentProject.id}/inventory`).then(r=>r.json());
+  const dets = await fetch(`/api/${currentProject.id}/detections`).then(r=>r.json());
+  generateFullExportHTML(currentProject, photos, data, dets, classementOverrides);
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+async function init() {
+  const pid = currentProject.id;
+  await Promise.all([loadPhotos(), loadStats(), loadTaxonomy()]);
+  buildCatList();
+}
+
+function buildCatList() {
+  const list = document.getElementById('cat-list');
+  list.innerHTML = `<div class="cat-item active" data-cat="all" onclick="selectCat('all')"><span class="cat-name">Tout</span><span class="cat-n" id="cn-all">0</span></div>`;
+  Object.entries(CATS_STD).forEach(([id,label]) => {
+    const d=document.createElement('div'); d.className='cat-item'; d.dataset.cat=id;
+    d.innerHTML=`<span class="cat-name">${label}</span><span class="cat-n" id="cn-${id}">0</span>`;
+    d.onclick=()=>selectCat(id); list.appendChild(d);
+  });
+}
+
+function selectCat(id) {
+  currentCat=id;
+  document.querySelectorAll('.cat-item').forEach(el=>el.classList.toggle('active',el.dataset.cat===id));
+  document.getElementById('topbar-title').textContent=id==='all'?"Tout l'atlas":(CATS_STD[id]||id);
+  loadPhotos();
+}
+
+async function loadStats() {
+  const pid=currentProject.id;
+  const s=await fetch(`/api/${pid}/stats`).then(r=>r.json());
+  document.getElementById('s-total').textContent=s.total;
+  document.getElementById('cn-all').textContent=s.total;
+  Object.entries(s.byCategory).forEach(([id,n])=>{const el=document.getElementById(`cn-${id}`);if(el)el.textContent=n;});
+}
+
+async function loadPhotos() {
+  const pid=currentProject.id;
+  const p=new URLSearchParams({category:currentCat,search:document.getElementById('search').value,sort:document.getElementById('sort').value});
+  photos=await fetch(`/api/${pid}/photos?${p}`).then(r=>r.json());
+  renderGrid();
+}
+
+async function loadTaxonomy() {
+  taxonomy=await fetch(`/api/${currentProject.id}/taxonomy`).then(r=>r.json());
+}
+
+// ── VIEW SWITCH ────────────────────────────────────────────────────────────────
+function switchView(v) {
+  currentView=v;
+  ['gallery','inventory','map','classement','detection'].forEach(name=>{
+    const el=document.getElementById(`view-${name}`);
+    if(el) el.style.display=name===v?(name==='gallery'?'block':'flex'):'none';
+  });
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',['gallery','inventory','map','classement','detection'][i]===v));
+  document.querySelector('.topbar').style.display=v==='gallery'?'flex':'none';
+  if(v==='inventory') loadInventory();
+  if(v==='map') loadMap();
+  if(v==='classement') loadClassement();
+  if(v==='detection') loadDetection();
+}
+
+// ── GALLERY ────────────────────────────────────────────────────────────────────
+function renderGrid() {
+  const g=document.getElementById('grid');
+  g.className='photo-grid'+(viewMode==='list'?' list':'');
+  if(!photos.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1;height:60vh"><span class="empty-t">Aucun fichier</span></div>`;return;}
+  g.innerHTML=photos.map(p=>{
+    const cats=(p.categories||[]).slice(0,2).map(c=>`<span class="card-cat">${CATS_STD[c]||c}</span>`).join('');
+    const dots=Array.from({length:5},(_,i)=>`<span class="dot ${i<(p.interest||0)?'on':''}"></span>`).join('');
+    const src=p.preview||(p.file_type==='image'?p.path:'')||p.thumb||'';
+    const img=src?`<img class="card-img" src="${src}" loading="lazy" alt="">`:`<div class="card-img" style="background:var(--s2);display:flex;align-items:center;justify-content:center;color:var(--s4);font-size:10px">${(p.ext||'').replace('.','').toUpperCase()||'?'}</div>`;
+    const ftBadge=p.file_type!=='image'?`<span class="file-badge ${p.file_type}">${(p.ext||'').replace('.','').toUpperCase()}</span>`:'';
+    const locBadge=p.location?`<span class="loc-badge"></span>`:'';
+    const invBadge=p.inventory?.length?`<span class="card-inv-badge">${p.inventory.length}i</span>`:'';
+    const detBadge=p.detections?.length?`<span class="card-det-badge">${p.detections.length}d</span>`:'';
+    const mtags=(p.manual_tags||[]).slice(0,2).map(t=>`<span class="card-mtag">${t}</span>`).join('');
+    return `<div class="card" data-id="${p.id}" onclick="openDetail('${p.id}')">
+      <div class="card-thumb">${img}${ftBadge}${locBadge}
+        <div class="card-ov"><div class="card-cats">${cats}${invBadge}${detBadge}</div></div>
+      </div>
+      <div class="card-meta">
+        <div class="card-fname">${p.original_name}</div>
+        <div class="card-row"><div class="card-dots">${dots}</div>${p.location?'<span class="card-loc-dot"></span>':''}</div>
+        ${mtags?`<div class="card-mtags">${mtags}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DETAIL ─────────────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const p=photos.find(x=>x.id===id)||currentDetail; if(!p) return;
+  currentDetail=p;
+  document.getElementById('d-img').src=p.file_type==='video'?(p.thumb||''):(p.preview||p.path||'');
+  document.getElementById('d-cats').innerHTML=(p.categories||[]).map((c,i)=>`<span class="d-cat ${i>0?'sec':''}">${CATS_STD[c]||c}</span>`).join('');
+  document.getElementById('d-desc').textContent=p.description||'—';
+  document.getElementById('d-tags').innerHTML=(p.tags||[]).map(t=>`<span class="d-tag">${t}</span>`).join('');
+  renderDetailMtags(p);
+  document.getElementById('d-notes').value=p.notes||'';
+  const sb=document.getElementById('btn-savenotes');sb.textContent='Enregistrer';sb.className='btn-savenotes';
+  const ex=document.getElementById('d-extra');ex.innerHTML='';
+  if(p.materiaux?.length)ex.innerHTML+=`<div><span class="d-lbl">Matériaux</span><div class="d-ev">${p.materiaux.join(', ')}</div></div>`;
+  if(p.etat)ex.innerHTML+=`<div><span class="d-lbl">État</span><div class="d-ev">${p.etat}</div></div>`;
+  document.getElementById('d-dots').innerHTML=Array.from({length:5},(_,i)=>`<span class="d-dot ${i<(p.interest||0)?'on':''}" onclick="setInterest(${i+1})"></span>`).join('');
+  document.getElementById('d-intlbl').textContent=INT_LABELS[p.interest||0]||'';
+  document.getElementById('d-fname').textContent=`${p.original_name} · ${fmtSize(p.size)}`;
+  renderDetailInventory(p); renderLocationTab(p); renderDetailDetection(p);
+  // Pre-fill detection model if project has one set
+  if(p.detection_model) document.getElementById('d-model-id').value=p.detection_model;
+  if(p.detection_keywords?.length) document.getElementById('d-keywords').value=p.detection_keywords.join(', ');
+  switchDetailTab('info');
+  document.getElementById('detail-bg').classList.add('open');
+}
+
+function renderDetailMtags(p){document.getElementById('d-mtags').innerHTML=(p.manual_tags||[]).map(t=>`<span class="d-mtag">${t}<span class="d-mtag-x" onclick="removeTag('${encodeURIComponent(t)}')">✕</span></span>`).join('');}
+
+function renderDetailInventory(p) {
+  const inv=p.inventory||[], famLabels={};
+  taxonomy.forEach(f=>{famLabels[f.id]=f.label;f.subs.forEach(s=>{famLabels[s.id]=s.label;});});
+  const grouped={};
+  inv.forEach((item,idx)=>{const key=item.family_id||'autre';if(!grouped[key])grouped[key]=[];grouped[key].push({...item,_idx:idx});});
+  const rowsHtml=inv.length?Object.entries(grouped).map(([fam,items])=>`
+    <div style="margin-bottom:8px">
+      <div style="font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--s4);margin-bottom:4px">${famLabels[fam]||fam}</div>
+      ${items.map(item=>`<div class="inv-item">
+        <div class="inv-item-header">
+          <span class="inv-item-name">${item.element}</span>
+          <div style="display:flex;align-items:center;gap:4px">
+            <input class="inv-qty-input" type="number" min="0" value="${item.quantity}" onchange="updateInvQty(${item._idx},this.value)">
+            <span style="font-size:8px;color:var(--s5)">${item.unit||'u.'}</span>
+            <button class="btn-inv-del" onclick="deleteInvItem(${item._idx})">✕</button>
+          </div>
+        </div>
+        <div class="inv-item-meta">
+          <span class="${'cond-badge '+(COND_CLASS[item.condition]||'cond-degraded')}">${item.condition}</span>
+          ${item.confidence?`<span>conf. ${Math.round(item.confidence*100)}%</span>`:''}
+        </div>
+        ${item.notes?`<div style="font-size:7px;color:var(--s5);margin-top:1px">${item.notes}</div>`:''}
+      </div>`).join('')}
+    </div>`).join(''):`<div style="color:var(--s5);font-size:9px;padding:6px 0">Aucun élément inventorié</div>`;
+  document.getElementById('d-inv-list').innerHTML=rowsHtml+`
+    <div class="inv-add-row">
+      <input class="inv-add-input" id="inv-add-elem" placeholder="Élément…" style="flex:2;min-width:90px">
+      <input class="inv-add-input" id="inv-add-qty" type="number" min="1" value="1" style="width:48px">
+      <input class="inv-add-input" id="inv-add-fam" placeholder="Famille" style="flex:1;min-width:70px">
+      <button class="btn-inv-add" onclick="addInvItem()">+ Add</button>
+    </div>`;
+}
+
+function renderDetailDetection(p) {
+  const dets=p.detections||[];
+  document.getElementById('d-det-results').innerHTML=!dets.length?`<div style="color:var(--s5);font-size:9px;padding:6px 0">Aucune détection — lance une analyse</div>`:
+    dets.map((d,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--s3)">
+      <span style="font-size:10px">${d.label}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input class="det-count-input" type="number" min="0" value="${d.count}" onchange="updateDetCount(${i},this.value)">
+        <span class="conf-badge">${d.confidence}%</span>
+        <button class="det-del-row" onclick="deleteDetRow(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderLocationTab(p){
+  const pin=document.getElementById('map-mini-pin'),hint=document.getElementById('map-mini-hint');
+  pin.innerHTML='';pin.style.cssText='';
+  if(p.location){
+    pin.style.cssText=`position:absolute;left:${p.location.x*100}%;top:${p.location.y*100}%;transform:translate(-50%,-50%);pointer-events:none;z-index:10`;
+    pin.innerHTML=`<div style="width:14px;height:14px;border-radius:50%;background:#3ddc84;border:2px solid #fff;box-shadow:0 0 8px rgba(61,220,132,.9)"></div>`;
+    hint.textContent=`Localisé — cluster: ${p.cluster_id||'aucun'}`;
+  }else{hint.textContent='Cliquer sur le plan pour localiser';}
+}
+
+async function placeFromDetail(e){
+  if(!currentDetail)return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  const x=(e.clientX-rect.left)/rect.width, y=(e.clientY-rect.top)/rect.height;
+  currentDetail.location={x,y}; renderLocationTab(currentDetail);
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}/location`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({x,y})}).then(r=>r.json());
+  syncPhoto(updated);renderLocationTab(updated);renderGrid();loadMap();
+}
+
+async function clearLocation(){
+  if(!currentDetail)return;
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:null,cluster_id:null})}).then(r=>r.json());
+  syncPhoto(updated);renderLocationTab(updated);renderGrid();loadMap();
+}
+
+function switchDetailTab(tab){
+  document.querySelectorAll('.d-tab').forEach((t,i)=>t.classList.toggle('active',['info','inventory','location','detection'][i]===tab));
+  document.querySelectorAll('.d-tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`dtab-${tab}`).classList.add('active');
+}
+
+async function setInterest(v){
+  if(!currentDetail)return;
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({interest:v})}).then(r=>r.json());
+  syncPhoto(updated);openDetail(currentDetail.id);renderGrid();
+}
+
+async function addTag(){
+  const inp=document.getElementById('tag-inp'),tag=inp.value.trim();
+  if(!tag||!currentDetail)return;
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}/tags`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tag})}).then(r=>r.json());
+  inp.value='';syncPhoto(updated);renderDetailMtags(updated);renderGrid();
+}
+
+async function removeTag(enc){
+  if(!currentDetail)return;
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}/tags/${enc}`,{method:'DELETE'}).then(r=>r.json());
+  syncPhoto(updated);renderDetailMtags(updated);renderGrid();
+}
+
+async function saveNotes(){
+  if(!currentDetail)return;
+  const notes=document.getElementById('d-notes').value;
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes})}).then(r=>r.json());
+  syncPhoto(updated);
+  const btn=document.getElementById('btn-savenotes');btn.textContent='✓ Enregistré';btn.classList.add('saved');
+  setTimeout(()=>{btn.textContent='Enregistrer';btn.classList.remove('saved');},2000);
+}
+
+async function reclassify(){
+  if(!currentDetail)return;
+  const btn=document.getElementById('btn-reclassify');btn.disabled=true;btn.textContent='↺ En cours…';
+  try{const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}/reclassify`,{method:'POST'}).then(r=>r.json());syncPhoto(updated);openDetail(updated.id);renderGrid();loadStats();}
+  catch(e){alert('Erreur: '+e.message);}
+  btn.disabled=false;btn.textContent='↺ Reclassifier';
+}
+
+async function deletePhoto(){
+  if(!currentDetail||!confirm('Supprimer ce fichier ?'))return;
+  await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'DELETE'});
+  closeDetail();loadPhotos();loadStats();
+}
+
+function closeDetail(){document.getElementById('detail-bg').classList.remove('open');currentDetail=null;}
+document.getElementById('detail-bg').onclick=e=>{if(e.target===document.getElementById('detail-bg'))closeDetail();};
+document.getElementById('tag-inp').onkeydown=e=>{if(e.key==='Enter')addTag();};
+
+function syncPhoto(updated){const idx=photos.findIndex(p=>p.id===updated.id);if(idx>=0)photos[idx]=updated;if(currentDetail?.id===updated.id)currentDetail=updated;}
+
+// ── INVENTORY EDITS ────────────────────────────────────────────────────────────
+async function updateInvQty(idx,val){
+  if(!currentDetail)return;
+  const inv=[...(currentDetail.inventory||[])];inv[idx]={...inv[idx],quantity:Math.max(0,parseInt(val)||0)};
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({inventory:inv})}).then(r=>r.json());
+  syncPhoto(updated);
+}
+async function deleteInvItem(idx){
+  if(!currentDetail)return;
+  const inv=[...(currentDetail.inventory||[])];inv.splice(idx,1);
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({inventory:inv})}).then(r=>r.json());
+  syncPhoto(updated);renderDetailInventory(updated);
+}
+async function addInvItem(){
+  if(!currentDetail)return;
+  const elem=document.getElementById('inv-add-elem').value.trim();
+  const qty=parseInt(document.getElementById('inv-add-qty').value)||1;
+  const famRaw=document.getElementById('inv-add-fam').value.trim().toLowerCase().replace(/\s+/g,'_')||'autre';
+  if(!elem)return;
+  const inv=[...(currentDetail.inventory||[])];
+  inv.push({family_id:famRaw,subfamily_id:'',element:elem,quantity:qty,unit:'units',condition:'degraded',notes:'',confidence:1.0});
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({inventory:inv})}).then(r=>r.json());
+  syncPhoto(updated);renderDetailInventory(updated);
+  document.getElementById('inv-add-elem').value='';document.getElementById('inv-add-qty').value='1';document.getElementById('inv-add-fam').value='';
+}
+
+// ── DETECTION PER PHOTO ────────────────────────────────────────────────────────
+async function detectOne(){
+  if(!currentDetail)return;
+  const modelId=document.getElementById('d-model-id').value.trim();
+  if(!modelId){alert('Entrer un model ID Roboflow');return;}
+  const keywords=document.getElementById('d-keywords').value.split(',').map(k=>k.trim()).filter(Boolean);
+  const btn=document.getElementById('btn-detect-one');btn.disabled=true;btn.textContent='⚡ Analyse…';
+  try{
+    const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}/detect`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model_id:modelId,keywords})}).then(r=>r.json());
+    syncPhoto(updated);renderDetailDetection(updated);
+  }catch(e){alert('Erreur détection: '+e.message);}
+  btn.disabled=false;btn.textContent='⚡ Analyser cette photo';
+}
+
+async function updateDetCount(idx,val){
+  if(!currentDetail)return;
+  const dets=[...(currentDetail.detections||[])];dets[idx]={...dets[idx],count:Math.max(0,parseInt(val)||0)};
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({detections:dets})}).then(r=>r.json());
+  syncPhoto(updated);
+}
+async function deleteDetRow(idx){
+  if(!currentDetail)return;
+  const dets=[...(currentDetail.detections||[])];dets.splice(idx,1);
+  const updated=await fetch(`/api/${currentProject.id}/photos/${currentDetail.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({detections:dets})}).then(r=>r.json());
+  syncPhoto(updated);renderDetailDetection(updated);
+}
+
+// ── INVENTORY VIEW ─────────────────────────────────────────────────────────────
+async function loadInventory(){
+  const data=await fetch(`/api/${currentProject.id}/inventory`).then(r=>r.json());
+  taxonomy=data.taxonomy;totalInvItems=data.total_items;
+  document.getElementById('s-items').textContent=totalInvItems;
+  const MAX=Math.max(totalInvItems,100);
+  document.getElementById('g-fill').style.width=(totalInvItems/MAX*100)+'%';
+  document.getElementById('g-pct').textContent=totalInvItems+' éléments inventoriés';
+  document.getElementById('g-nums').textContent=`${data.total_photos_with_inventory} photos analysées / ${data.total_photos}`;
+  const wrap=document.getElementById('inv-table-wrap');
+  if(!totalInvItems){wrap.innerHTML=`<div class="empty" style="height:200px"><span class="empty-t">Aucun élément — ajoutez des photos</span></div>`;return;}
+  const famLabels={};taxonomy.forEach(f=>{famLabels[f.id]=f.label;f.subs.forEach(s=>{famLabels[s.id]=s.label;});});
+  wrap.innerHTML=taxonomy.map(fam=>{
+    const famData=data.aggregated[fam.id];if(!famData)return'';let famTotal=0;
+    const subsHtml=fam.subs.map(sub=>{
+      const subData=famData[sub.id];if(!subData)return'';
+      const rows=Object.entries(subData).map(([elem,info])=>{
+        famTotal+=info.quantity;
+        const condHtml=Object.entries(info.conditions).map(([c,n])=>`<span class="cond-badge ${COND_CLASS[c]||'cond-degraded'}">${n} ${c}</span>`).join(' ');
+        return `<tr><td>${elem}</td><td style="font-weight:700;color:var(--blue)">${info.quantity}</td><td>${condHtml}</td><td style="color:var(--s4)">${info.photos.length}</td></tr>`;
+      }).join('');
+      return `<div class="inv-sub"><div class="inv-sub-head">${sub.label}</div><table class="inv-table"><tr><th>Élément</th><th>Qté</th><th>État</th><th>Photos</th></tr>${rows}</table></div>`;
+    }).join('');
+    if(!subsHtml.trim())return'';
+    const famPhotoIds=[];
+    Object.values(famData).forEach(s=>Object.values(s).forEach(info=>info.photos.forEach(pid=>{if(!famPhotoIds.includes(pid))famPhotoIds.push(pid);})));
+    const stripHtml=famPhotoIds.map(pid=>{const ph=photos.find(p=>p.id===pid);if(!ph)return'';const src=ph.preview||(ph.file_type==='image'?ph.path:'')||ph.thumb||'';return src?`<div onclick="openDetail('${ph.id}')" title="${ph.original_name}" style="flex-shrink:0;width:80px;height:80px;cursor:pointer;overflow:hidden;border:1px solid var(--s3);transition:border-color .15s" onmouseover="this.style.borderColor='var(--white)'" onmouseout="this.style.borderColor='var(--s3)'"><img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:''}).join('');
+    const photoStrip=famPhotoIds.length?`<div style="border-top:1px solid var(--s3);padding:8px 10px 10px"><div style="font-size:7px;letter-spacing:.14em;text-transform:uppercase;color:var(--s4);margin-bottom:6px">${famPhotoIds.length} photo${famPhotoIds.length>1?'s':''} associée${famPhotoIds.length>1?'s':''}</div><div style="display:flex;gap:4px;flex-wrap:wrap">${stripHtml}</div></div>`:'';
+    return `<div class="inv-family"><div class="inv-fam-head" onclick="toggleFam(this)"><span class="inv-fam-label">${fam.label}</span><span><span class="inv-fam-total">${famTotal} éléments</span> <span class="inv-fam-toggle">▼</span></span></div><div class="inv-fam-body open">${subsHtml}${photoStrip}</div></div>`;
+  }).join('');
+}
+
+function toggleFam(head){const body=head.nextElementSibling,arrow=head.querySelector('.inv-fam-toggle');body.classList.toggle('open');arrow.style.transform=body.classList.contains('open')?'':'rotate(-90deg)';}
+
+// ── TAXONOMY EDITOR ────────────────────────────────────────────────────────────
+function toggleTaxEditor(){const ed=document.getElementById('tax-editor');ed.classList.toggle('open');if(ed.classList.contains('open'))renderTaxEditor();}
+function renderTaxEditor(){
+  document.getElementById('tax-editor-content').innerHTML=taxonomy.map(fam=>`
+    <div class="tax-fam-row" style="flex-direction:column;align-items:flex-start;gap:3px">
+      <div style="display:flex;align-items:center;gap:5px;width:100%">
+        <input class="tax-edit-input" value="${fam.label}" onblur="renameFam('${fam.id}',this.value)" style="flex:1">
+        <button class="btn-tax" onclick="addSubFam('${fam.id}')">+ Sous-fam</button>
+        <button class="btn-tax del" onclick="deleteFam('${fam.id}')">✕</button>
+      </div>
+      <div style="padding-left:12px;width:100%">${fam.subs.map(sub=>`
+        <div style="display:flex;align-items:center;gap:5px;padding:2px 0;border-bottom:1px solid var(--s3)">
+          <input class="tax-edit-input" value="${sub.label}" style="flex:1;font-size:8px" onblur="renameSubFam('${fam.id}','${sub.id}',this.value)">
+          <button class="btn-tax" onclick="addElement('${fam.id}','${sub.id}')">+ Élém</button>
+        </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+async function addFamily(){const inp=document.getElementById('new-fam-input'),label=inp.value.trim();if(!label)return;await fetch(`/api/${currentProject.id}/taxonomy/family`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})});inp.value='';taxonomy=await fetch(`/api/${currentProject.id}/taxonomy`).then(r=>r.json());renderTaxEditor();}
+async function deleteFam(fid){if(!confirm('Supprimer?'))return;await fetch(`/api/${currentProject.id}/taxonomy/family/${fid}`,{method:'DELETE'});taxonomy=await fetch(`/api/${currentProject.id}/taxonomy`).then(r=>r.json());renderTaxEditor();}
+async function renameFam(fid,label){await fetch(`/api/${currentProject.id}/taxonomy/family/${fid}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})});taxonomy=await fetch(`/api/${currentProject.id}/taxonomy`).then(r=>r.json());}
+async function renameSubFam(fid,sid,label){const tax=JSON.parse(JSON.stringify(taxonomy));const fam=tax.find(f=>f.id===fid);if(fam){const sub=fam.subs.find(s=>s.id===sid);if(sub)sub.label=label;}await fetch(`/api/${currentProject.id}/taxonomy`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(tax)});taxonomy=tax;}
+async function addSubFam(fid){const label=prompt('Nom de la sous-famille:');if(!label)return;await fetch(`/api/${currentProject.id}/taxonomy/family/${fid}/sub`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})});taxonomy=await fetch(`/api/${currentProject.id}/taxonomy`).then(r=>r.json());renderTaxEditor();}
+async function addElement(fid,sid){const element=prompt("Nom de l'élément:");if(!element)return;await fetch(`/api/${currentProject.id}/taxonomy/family/${fid}/sub/${sid}/element`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({element})});}
+
+// ── MAP ────────────────────────────────────────────────────────────────────────
+let mapData={photos:[],clusters:[]};
+async function loadMap(){mapData=await fetch(`/api/${currentProject.id}/map`).then(r=>r.json());renderMap();}
+function setMapMode(m){mapMode=m;document.getElementById('mode-place').classList.toggle('active',m==='place');document.getElementById('mode-view').classList.toggle('active',m==='view');document.getElementById('map-container').classList.toggle('view-mode',m==='view');document.getElementById('map-hint').textContent=m==='place'?'Ouvre une photo puis localise-la ici':'Cliquer sur un cluster pour voir les photos';}
+function renderMap(){
+  const layer=document.getElementById('map-pins');layer.innerHTML='';
+  const clusterPhotos={};mapData.photos.forEach(p=>{const cid=p.cluster_id||'u';if(!clusterPhotos[cid])clusterPhotos[cid]=[];clusterPhotos[cid].push(p);});
+  mapData.clusters.forEach(cluster=>{const ps=clusterPhotos[cluster.id]||[];if(!ps.length)return;const size=Math.max(44,Math.min(80,32+ps.length*8));const div=document.createElement('div');div.className='cluster-marker';div.style.left=(cluster.x*100)+'%';div.style.top=(cluster.y*100)+'%';div.innerHTML=`<div class="cluster-bubble" style="width:${size}px;height:${size}px" onclick="editCluster(event,'${cluster.id}')"><span class="cluster-count">${ps.length}</span><span class="cluster-name" id="cname-${cluster.id}">${cluster.label}</span></div>`;layer.appendChild(div);});
+  mapData.photos.forEach(p=>{const pin=document.createElement('div');pin.className='map-pin';pin.style.left=(p.location.x*100)+'%';pin.style.top=(p.location.y*100)+'%';pin.innerHTML=`<div class="map-pin-dot"></div><div class="map-pin-label">${p.original_name}</div>`;pin.onclick=()=>{const ph=photos.find(x=>x.id===p.id);if(ph){switchView('gallery');openDetail(ph.id);}};layer.appendChild(pin);});
+}
+function editCluster(e,cid){e.stopPropagation();const nameEl=document.getElementById(`cname-${cid}`),current=nameEl.textContent;nameEl.innerHTML=`<input class="cluster-edit-input" value="${current}" onblur="saveClusterName('${cid}',this.value)" onkeydown="if(event.key==='Enter')this.blur()">`;nameEl.querySelector('input').focus();}
+async function saveClusterName(cid,label){await fetch(`/api/${currentProject.id}/clusters/${cid}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({label})});await loadMap();}
+async function uploadMap(input){const file=input.files[0];if(!file)return;const fd=new FormData();fd.append('map',file);await fetch('/api/sitemap',{method:'POST',body:fd});const t=Date.now();document.getElementById('map-img').src=`/assets/site_map.png?t=${t}`;document.getElementById('map-mini-img').src=`/assets/site_map.png?t=${t}`;}
+
+// ── CLASSEMENT ─────────────────────────────────────────────────────────────────
+function loadClassement(){
+  const wrap=document.getElementById('class-content');
+  if(!photos.length){wrap.innerHTML=`<div class="empty" style="height:200px"><span class="empty-t">Aucune photo</span></div>`;return;}
+  const groups=CLASS_TYPES.map(type=>{
+    // Auto-detected photos
+    const auto=photos.filter(p=>{
+      const invMatch=(p.inventory||[]).some(item=>type.keywords.some(kw=>item.element.toLowerCase().includes(kw.toLowerCase())));
+      const tagMatch=(p.tags||[]).some(t=>type.keywords.some(kw=>t.toLowerCase().includes(kw.toLowerCase())));
+      const descMatch=type.keywords.some(kw=>(p.description||'').toLowerCase().includes(kw.toLowerCase()));
+      return invMatch||tagMatch||descMatch;
+    }).map(p=>p.id);
+    // Merge with overrides
+    const overrideAdd=(classementOverrides[type.id]?.add||[]);
+    const overrideRemove=new Set(classementOverrides[type.id]?.remove||[]);
+    const finalIds=[...new Set([...auto,...overrideAdd])].filter(id=>!overrideRemove.has(id));
+    return {...type,photoIds:finalIds};
+  }).filter(g=>g.photoIds.length>0);
+  if(!groups.length){wrap.innerHTML=`<div class="empty" style="height:200px"><span class="empty-t">Aucune correspondance détectée</span></div>`;return;}
+  wrap.innerHTML=groups.map(g=>`
+    <div class="class-group">
+      <div class="class-group-head" onclick="toggleClassGroup(this)">
+        <span class="class-group-label">${g.label}</span>
+        <div class="class-group-meta"><span class="class-group-count">${g.photoIds.length} photo${g.photoIds.length>1?'s':''}</span><span class="class-group-toggle">▼</span></div>
+      </div>
+      <div class="class-group-body open">
+        <div class="class-grid">
+          ${g.photoIds.map(pid=>{const p=photos.find(x=>x.id===pid);if(!p)return'';const src=p.preview||(p.file_type==='image'?p.path:'')||p.thumb||'';return src?`<div class="class-card" onclick="openDetail('${p.id}')">
+            <img src="${src}" loading="lazy" alt="${p.original_name}">
+            <div class="class-card-label">${p.original_name}</div>
+            <button class="class-card-remove" onclick="removeFromClassement(event,'${g.id}','${p.id}')">✕</button>
+          </div>`:''}).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleClassGroup(head){const body=head.nextElementSibling,arrow=head.querySelector('.class-group-toggle');body.classList.toggle('open');arrow.style.transform=body.classList.contains('open')?'':'rotate(-90deg)';}
+
+async function removeFromClassement(e,groupId,photoId){
+  e.stopPropagation();
+  if(!classementOverrides[groupId])classementOverrides[groupId]={add:[],remove:[]};
+  if(!classementOverrides[groupId].remove.includes(photoId))classementOverrides[groupId].remove.push(photoId);
+  classementOverrides[groupId].add=classementOverrides[groupId].add.filter(id=>id!==photoId);
+  await fetch(`/api/${currentProject.id}/classement-overrides`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(classementOverrides)});
+  loadClassement();
+}
+
+// ── DETECTION VIEW ─────────────────────────────────────────────────────────────
+async function loadDetection(){
+  const data=await fetch(`/api/${currentProject.id}/detections`).then(r=>r.json());
+  document.getElementById('s-dets').textContent=data.components.reduce((s,c)=>s+c.total_count,0);
+  const wrap=document.getElementById('det-content');
+  if(!data.components.length){
+    wrap.innerHTML=`<div class="empty" style="height:300px"><span class="empty-t">Aucune détection — entrer un modèle Roboflow et lancer l'analyse</span></div>`;
+    return;
+  }
+  wrap.innerHTML=`
+    <table class="det-table" style="margin-bottom:0">
+      <thead><tr><th>Composant</th><th>Quantité totale</th><th>Confiance moy.</th><th>Photos</th><th></th></tr></thead>
+      <tbody id="det-tbody"></tbody>
+    </table>
+    <div class="det-add-row">
+      <input class="det-add-inp" id="det-add-label" placeholder="Nouveau composant…" style="flex:2;min-width:120px">
+      <input class="det-add-inp" id="det-add-count" type="number" min="1" value="1" style="width:55px">
+      <button class="btn-det" style="padding:5px 12px;font-size:7px" onclick="addDetComponent()">+ Ajouter</button>
+    </div>`;
+  renderDetTable(data.components);
+}
+
+function renderDetTable(components){
+  document.getElementById('det-tbody').innerHTML=components.map((c,i)=>{
+    const thumbs=c.photos.slice(0,5).map(pid=>{const ph=photos.find(p=>p.id===pid);if(!ph)return'';const src=ph.thumb||(ph.file_type==='image'?ph.path:'')||'';return src?`<img class="det-photo-thumb" src="${src}" onclick="openDetail('${ph.id}')" title="${ph.original_name}">`:'';}).join('');
+    return `<tr>
+      <td style="font-weight:500">${c.label}</td>
+      <td><input class="det-count-input" type="number" min="0" value="${c.total_count}" style="width:60px" onchange="updateAggDetCount('${c.label}',this.value)"></td>
+      <td><span class="conf-badge">${c.avg_confidence}%</span><span class="det-conf-bar"><span class="det-conf-fill" style="width:${c.avg_confidence}%"></span></span></td>
+      <td><div class="det-photos">${thumbs}${c.photos.length>5?`<span style="font-size:9px;color:var(--s5);align-self:center">+${c.photos.length-5}</span>`:''}</div></td>
+      <td><button class="det-del-row" onclick="deleteAggDetRow('${c.label}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function detectAll(){
+  const modelId=document.getElementById('det-model-id').value.trim();
+  if(!modelId){alert('Entrer un model ID Roboflow (ex: coco/11)');return;}
+  const keywords=document.getElementById('det-keywords').value.split(',').map(k=>k.trim()).filter(Boolean);
+  const btn=document.getElementById('btn-detect-all');btn.disabled=true;btn.textContent='⚡ Analyse en cours…';
+  document.getElementById('prog-bg').classList.add('open');
+  document.getElementById('prog-label').textContent='Détection Roboflow';
+  document.getElementById('pt').textContent=photos.length;
+  try{
+    const res=await fetch(`/api/${currentProject.id}/detect-all`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model_id:modelId,keywords})}).then(r=>r.json());
+    document.getElementById('pc').textContent=res.processed;
+    await loadPhotos();await loadDetection();
+  }catch(e){alert('Erreur: '+e.message);}
+  document.getElementById('prog-bg').classList.remove('open');
+  btn.disabled=false;btn.textContent='⚡ Analyser tout le projet';
+}
+
+async function updateAggDetCount(label,val){
+  // Update count across all photos with this detection
+  for(const p of photos){
+    const det=p.detections?.find(d=>d.label===label);
+    if(det){det.count=Math.max(0,parseInt(val)||0);await fetch(`/api/${currentProject.id}/photos/${p.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({detections:p.detections})});}
+  }
+  loadDetection();
+}
+
+async function deleteAggDetRow(label){
+  for(const p of photos){
+    if(p.detections?.some(d=>d.label===label)){
+      p.detections=p.detections.filter(d=>d.label!==label);
+      await fetch(`/api/${currentProject.id}/photos/${p.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({detections:p.detections})});
+    }
+  }
+  await loadPhotos();loadDetection();
+}
+
+async function addDetComponent(){
+  const label=document.getElementById('det-add-label').value.trim();
+  const count=parseInt(document.getElementById('det-add-count').value)||1;
+  if(!label||!photos.length)return;
+  // Add to first photo as a manual entry
+  const p=photos[0];
+  const dets=[...(p.detections||[])];
+  const existing=dets.find(d=>d.label===label);
+  if(existing)existing.count+=count;
+  else dets.push({label,count,confidence:100,boxes:[]});
+  await fetch(`/api/${currentProject.id}/photos/${p.id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({detections:dets})});
+  document.getElementById('det-add-label').value='';
+  document.getElementById('det-add-count').value='1';
+  await loadPhotos();loadDetection();
+}
+
+// ── UPLOAD ─────────────────────────────────────────────────────────────────────
+async function handleFiles(files){
+  if(!files?.length||!currentProject)return;
+  document.getElementById('prog-bg').classList.add('open');
+  document.getElementById('prog-label').textContent='Analyse IA en cours';
+  const total=files.length;document.getElementById('pt').textContent=total;let done=0;
+  const BATCH=3;
+  for(let i=0;i<files.length;i+=BATCH){
+    const batch=Array.from(files).slice(i,i+BATCH);const fd=new FormData();batch.forEach(f=>fd.append('photos',f));
+    document.getElementById('pf').textContent=batch.map(f=>f.name).join(', ');
+    try{const r=await fetch(`/api/${currentProject.id}/upload`,{method:'POST',body:fd}).then(r=>r.json());done+=r.processed;}
+    catch{done+=batch.length;}
+    document.getElementById('pc').textContent=done;document.getElementById('pb').style.width=`${(done/total)*100}%`;
+  }
+  document.getElementById('prog-bg').classList.remove('open');
+  await Promise.all([loadPhotos(),loadStats()]);
+  if(currentView==='inventory')loadInventory();
+}
+document.getElementById('btn-upload').onclick=()=>document.getElementById('file-input').click();
+document.getElementById('file-input').onchange=e=>handleFiles(e.target.files);
+document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('dragging');});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging');});
+document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('dragging');handleFiles(e.dataTransfer.files);});
+const deb=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};};
+document.getElementById('search').oninput=deb(loadPhotos,280);
+document.getElementById('sort').onchange=loadPhotos;
+document.getElementById('vg').onclick=()=>{viewMode='grid';document.getElementById('vg').classList.add('on');document.getElementById('vl').classList.remove('on');renderGrid();};
+document.getElementById('vl').onclick=()=>{viewMode='list';document.getElementById('vl').classList.add('on');document.getElementById('vg').classList.remove('on');renderGrid();};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeDetail();
+  if(!currentDetail)return;
+  const idx=photos.findIndex(p=>p.id===currentDetail.id);
+  if(e.key==='ArrowRight'&&idx<photos.length-1)openDetail(photos[idx+1].id);
+  if(e.key==='ArrowLeft'&&idx>0)openDetail(photos[idx-1].id);
+});
+
+// ── EXPORT HTML ────────────────────────────────────────────────────────────────
+function exportSection(section){
+  if(!currentProject)return;
+  const title=currentProject.name;
+  let html='';
+  if(section==='inventory'||section==='all'){
+    html+=`<section id="s-inventory"><h2>Inventaire Matériel</h2><p>${totalInvItems} éléments inventoriés</p>${document.getElementById('inv-table-wrap').innerHTML}</section>`;
+  }
+  if(section==='classement'||section==='all'){
+    html+=`<section id="s-classement"><h2>Classement Typologique</h2>${document.getElementById('class-content').innerHTML}</section>`;
+  }
+  if(section==='map'||section==='all'){
+    html+=`<section id="s-map"><h2>Plan de Localisation</h2><p>Plan du site avec ${mapData.photos.length} points de localisation</p></section>`;
+  }
+  if(section==='detection'||section==='all'){
+    html+=`<section id="s-detection"><h2>Détection de Composants</h2>${document.getElementById('det-content').innerHTML}</section>`;
+  }
+  const full=`<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<title>${title} — ${section==='all'?'Atlas complet':section}</title>
+<style>
+@page{size:A0 landscape;margin:20mm}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Helvetica Neue,Helvetica,Arial,sans-serif}
+body{background:#fff;color:#000;font-size:10pt}
+h1{font-size:18pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4mm;padding-bottom:3mm;border-bottom:1pt solid #000}
+h2{font-size:12pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4mm}
+p{font-size:9pt;color:#666;margin-bottom:3mm}
+section{break-inside:avoid}
+${section==='all'?`
+.all-sections{display:flex;flex-direction:row;gap:8mm;align-items:flex-start}
+section{flex:1;min-width:0;border-left:1pt solid #ddd;padding-left:6mm}
+section:first-child{border-left:none;padding-left:0}
+`:''}
+table{width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4mm}
+th{font-size:7pt;letter-spacing:.1em;text-transform:uppercase;color:#666;padding:2mm 3mm;text-align:left;border-bottom:1pt solid #ddd}
+td{padding:2mm 3mm;border-bottom:.5pt solid #eee;color:#333}
+.cond-intact{color:#2a9d5c;border:1pt solid #2a9d5c;padding:0 2mm;font-size:7pt}
+.cond-reusable{color:#2166c8;border:1pt solid #2166c8;padding:0 2mm;font-size:7pt}
+.cond-degraded{color:#e07a00;border:1pt solid #e07a00;padding:0 2mm;font-size:7pt}
+.cond-non-reusable{color:#cc2222;border:1pt solid #cc2222;padding:0 2mm;font-size:7pt}
+img{max-width:100%;height:auto}
+.inv-family{margin-bottom:4mm;border:1pt solid #ddd;break-inside:avoid}
+.inv-fam-head{padding:2mm 3mm;background:#f5f5f5}
+.inv-fam-label{font-size:9pt;font-weight:700;text-transform:uppercase}
+.inv-sub{padding:0 3mm}
+.inv-sub-head{font-size:7pt;text-transform:uppercase;color:#999;padding:2mm 0 1mm}
+.class-group{margin-bottom:4mm;break-inside:avoid}
+.class-group-head{padding:2mm 3mm;background:#f5f5f5}
+.class-group-label{font-size:9pt;font-weight:700;text-transform:uppercase}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60mm,1fr));gap:2mm;padding:3mm}
+.class-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.class-card-label{font-size:7pt;color:#666;padding:1mm}
+.class-card-remove,.card-ov,.loc-badge,.file-badge,.card-inv-badge,.card-det-badge,.inv-fam-toggle,.btn-inv-del,.btn-inv-add,.inv-add-row,.class-card-remove{display:none!important}
+.inv-fam-body{display:block!important}
+.class-group-body{display:block!important}
+</style>
+</head><body>
+<h1>${title}</h1>
+${section==='all'?`<div class="all-sections">${html}</div>`:html}
+</body></html>`;
+  const blob=new Blob([full],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`${title.replace(/\s+/g,'-')}-${section}.html`;a.click();
+}
+
+function generateFullExportHTML(project,photos,invData,detData,overrides){
+  exportSection('all');
+}
+
+function fmtSize(b){if(!b)return'';return b>1048576?`${(b/1048576).toFixed(1)} MB`:`${(b/1024).toFixed(0)} KB`;}
+
+// ── BOOT ───────────────────────────────────────────────────────────────────────
+loadProjectList();
+</script>
+</body>
+</html>
